@@ -1,0 +1,14 @@
+server:
+  port: "8080"
+  mode: "debug"
+
+response:
+  error_rate: 0.0
+
+gemini:
+  models:
+    gemini-2.5-pro: chat
+    gemini-2.5-flash: chat
+    gemini-2.5-flash-image-preview: image
+    gemini-3-pro-preview: chat
+    gemini-3-pro-image-preview: image

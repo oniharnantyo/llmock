@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl:*)",
+      "Bash(go get:*)",
+      "Bash(go tool cover:*)"
+    ]
+  }
+}
