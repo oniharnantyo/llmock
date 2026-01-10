@@ -18,11 +18,13 @@ type ServerConfig struct {
 
 // TimingConfig represents timing configuration for realistic delays
 type TimingConfig struct {
-	TTFTMs    int     `mapstructure:"ttft_ms"`     // Time to first token
-	ITLMs     int     `mapstructure:"itl_ms"`      // Inter-token latency
-	TTFTStdMs int     `mapstructure:"ttft_std_ms"` // TTFT variation
-	ITLStdMs  int     `mapstructure:"itl_std_ms"`  // ITL variation
-	Variation float64 `mapstructure:"variation"`   // Random variation factor
+	TTFTMs    int     `mapstructure:"ttft_ms"`      // Time to first token
+	TTFTMinMs int     `mapstructure:"ttft_min_ms"`  // Minimum TTFT for range-based delays
+	TTFTMaxMs int     `mapstructure:"ttft_max_ms"`  // Maximum TTFT for range-based delays
+	ITLMs     int     `mapstructure:"itl_ms"`       // Inter-token latency
+	TTFTStdMs int     `mapstructure:"ttft_std_ms"`  // TTFT variation
+	ITLStdMs  int     `mapstructure:"itl_std_ms"`   // ITL variation
+	Variation float64 `mapstructure:"variation"`    // Random variation factor
 }
 
 // ResponseConfig represents response configuration
@@ -31,6 +33,9 @@ type ResponseConfig struct {
 	ResponseDelay   int               `mapstructure:"response_delay"`
 	ErrorRate       float64           `mapstructure:"error_rate"`
 	Templates       map[string]string `mapstructure:"templates"`
+	MinWords        int               `mapstructure:"min_words"`
+	MaxWords        int               `mapstructure:"max_words"`
+	LengthVariation bool              `mapstructure:"length_variation"`
 }
 
 // GeminiConfig represents Gemini-specific configuration
@@ -138,16 +143,21 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.mode", "debug")
 
 	// Timing defaults (realistic for testing)
-	v.SetDefault("timing.ttft_ms", 150)    // 150ms to first token
-	v.SetDefault("timing.itl_ms", 10)      // 10ms between tokens
-	v.SetDefault("timing.ttft_std_ms", 20) // 20ms variation
-	v.SetDefault("timing.itl_std_ms", 5)   // 5ms variation
-	v.SetDefault("timing.variation", 0.2)  // 20% random variation
+	v.SetDefault("timing.ttft_ms", 150)       // 150ms to first token
+	v.SetDefault("timing.ttft_min_ms", 50)    // Minimum TTFT for range-based delays
+	v.SetDefault("timing.ttft_max_ms", 2000)  // Maximum TTFT for range-based delays
+	v.SetDefault("timing.itl_ms", 10)         // 10ms between tokens
+	v.SetDefault("timing.ttft_std_ms", 20)    // 20ms variation
+	v.SetDefault("timing.itl_std_ms", 5)      // 5ms variation
+	v.SetDefault("timing.variation", 0.2)     // 20% random variation
 
 	// Response defaults
 	v.SetDefault("response.default_response", "This is a mock response from llmock.")
 	v.SetDefault("response.response_delay", 0)
 	v.SetDefault("response.error_rate", 0.0)
+	v.SetDefault("response.min_words", 30)            // Minimum response length (words)
+	v.SetDefault("response.max_words", 500)           // Maximum response length (words)
+	v.SetDefault("response.length_variation", false)  // Opt-in for random length
 
 	// Gemini defaults
 	v.SetDefault("gemini.models", map[string]interface{}{

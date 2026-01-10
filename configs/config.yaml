@@ -2,8 +2,26 @@ server:
   port: "8080"
   mode: "debug"
 
+# Response realism settings
 response:
   error_rate: 0.0
+  # All text responses are formatted as markdown by default
+  # Random response length variation (set to true to enable)
+  length_variation: true
+  min_words: 30      # Minimum response length in words
+  max_words: 150     # Maximum response length in words
+
+# Timing configuration for realistic delays
+# TTFT = Time To First Token: The delay before the AI starts responding
+# ITL = Inter-Token Latency: Delay between each word during streaming
+timing:
+  ttft_ms: 150       # Fixed TTFT when min/max not set (150ms = fast response)
+  ttft_min_ms: 50    # Minimum TTFT for random delay (50ms = very fast)
+  ttft_max_ms: 2000  # Maximum TTFT for random delay (2000ms = 2 second "thinking" pause)
+  itl_ms: 10         # Delay between words streaming (10ms per word)
+  ttft_std_ms: 20    # TTFT variation amount (±20ms randomness)
+  itl_std_ms: 5      # ITL variation amount (±5ms randomness)
+  variation: 0.2     # Random variation factor (0.2 = 20% variation)
 
 gemini:
   models:

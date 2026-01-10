@@ -7,6 +7,7 @@ A lightweight, fast LLM mock service built with Go that mimics Google Gemini API
 - **Full Gemini API Compatibility**: Chat completion and image generation
 - **Streaming Support**: SSE (Server-Sent Events) for both chat and image generation
 - **Realistic Timing**: Configurable TTFT (Time To First Token) and ITL (Inter-Token Latency)
+- **Response Realism**: Configurable random response length, delay variation, and markdown formatting for natural mock behavior
 - **Dynamic Model Support**: Handles any model name via pattern matching
 - **Docker Ready**: Multi-stage builds for efficient containers
 - **Configuration Driven**: YAML-based configuration with environment variable overrides
@@ -258,17 +259,26 @@ server:
   port: "8080"
   mode: "debug"  # debug or release
 
-timing:
-  ttft_ms: 150      # Time to first token (ms)
-  itl_ms: 10        # Inter-token latency (ms)
-  ttft_std_ms: 20    # TTFT variation (ms)
-  itl_std_ms: 5      # ITL variation (ms)
-  variation: 0.2      # Random variation factor (0.2 = 20%)
-
+# Response realism settings
 response:
-  default_response: "This is a mock response from llmock."
-  response_delay: 0
-  error_rate: 0.0    # 0.0 = no errors, 0.1 = 10% errors
+  error_rate: 0.0
+  # All text responses are formatted as markdown by default
+  # Random response length variation (set to true to enable)
+  length_variation: false
+  min_words: 30      # Minimum response length in words
+  max_words: 500     # Maximum response length in words
+
+# Timing configuration for realistic delays
+# TTFT = Time To First Token: The delay before the AI starts responding
+# ITL = Inter-Token Latency: Delay between each word during streaming
+timing:
+  ttft_ms: 150       # Fixed TTFT when min/max not set (150ms = fast response)
+  ttft_min_ms: 50    # Minimum TTFT for random delay (50ms = very fast)
+  ttft_max_ms: 2000  # Maximum TTFT for random delay (2000ms = 2 second "thinking" pause)
+  itl_ms: 10         # Delay between words streaming (10ms per word)
+  ttft_std_ms: 20    # TTFT variation amount (±20ms randomness)
+  itl_std_ms: 5      # ITL variation amount (±5ms randomness)
+  variation: 0.2     # Random variation factor (0.2 = 20% variation)
 
 gemini:
   models:
@@ -277,12 +287,97 @@ gemini:
     gemini-2.5-flash-image: image
 ```
 
+### Response Realism Enhancements
+
+llmock now supports configurable realism features to make mock responses feel more natural:
+
+#### Structured Markdown Formatting (Always Enabled)
+
+**What it does:** All text responses are formatted with markdown structure (headers, bullet points, sections) just like real LLMs
+
+**Example output:**
+```markdown
+## Response
+
+**Thank you for your question. Here's a detailed answer.**
+
+### Key Points
+
+- First important point about the topic
+- Second key consideration
+- Third notable detail
+
+### Details
+
+Additional information and context about your question.
+
+### Summary
+
+This response demonstrates the markdown formatting feature with structured sections.
+```
+
+Perfect for testing applications that render markdown (like chat interfaces, documentation systems, etc.)
+
+#### Random Response Length
+
+**What it does:** Makes responses vary in length instead of always being the same size
+
+**How to enable:**
+```yaml
+response:
+  length_variation: true
+  min_words: 50      # Minimum response length
+  max_words: 300     # Maximum response length
+```
+
+**Example behavior:**
+- Request 1 → 87 words
+- Request 2 → 234 words
+- Request 3 → 156 words
+- Request 4 → 45 words
+- Request 5 → 198 words
+
+Each response is randomly sized within your range, using natural filler phrases to expand text.
+
+#### Enhanced Delay Ranges (TTFT)
+
+**What is TTFT?** TTFT = "Time To First Token" = The delay before the AI starts responding
+
+**Why it matters:** Real LLMs take time to "think" before responding. Instant responses feel fake.
+
+**Visual example:**
+```
+You send request → [TTFT pause here] → First word appears → rest streams in
+                    ↑ This is TTFT (simulated thinking time)
+```
+
+**Real TTFT examples:**
+- **Fast (50ms):** Nearly instant, like a simple lookup
+- **Medium (500ms):** Brief pause, like thinking through a basic question
+- **Slow (2000ms):** Longer pause, like processing complex input
+
+**How to configure:**
+```yaml
+timing:
+  ttft_min_ms: 100   # Fastest response: 100ms
+  ttft_max_ms: 1500  # Slowest response: 1500ms (1.5 second "thinking" pause)
+```
+
+Each request gets a random delay between min and max, creating natural variation.
+
+**Backward compatibility:** If you don't set `ttft_min_ms` and `ttft_max_ms`, the system uses the single `ttft_ms` value (works just like before).
+
 ### Environment Variables
 
 - `PORT`: Override server port (default: from config.yaml)
 - `GIN_MODE`: Set Gin mode (debug/release)
 - `LLMOCK_SERVER_PORT`: Server port
 - `LLMOCK_SERVER_MODE`: Server mode (debug/release)
+- `LLMOCK_RESPONSE_MIN_WORDS`: Minimum response word count
+- `LLMOCK_RESPONSE_MAX_WORDS`: Maximum response word count
+- `LLMOCK_RESPONSE_LENGTH_VARIATION`: Enable random length variation (true/false)
+- `LLMOCK_TIMING_TTFT_MIN_MS`: Minimum TTFT delay
+- `LLMOCK_TIMING_TTFT_MAX_MS`: Maximum TTFT delay
 
 ## Architecture
 
